@@ -1,0 +1,915 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GitHub Dashboard — UI Mockup</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Berkeley+Mono:wght@400;700&family=DM+Sans:wght@300;400;500;600&display=swap');
+
+  :root {
+    --bg: #0d1117;
+    --surface: #161b22;
+    --surface2: #1c2128;
+    --surface3: #21262d;
+    --border: #30363d;
+    --border-subtle: #21262d;
+    --text: #e6edf3;
+    --text-muted: #7d8590;
+    --text-subtle: #484f58;
+    --accent: #238636;
+    --accent-blue: #1f6feb;
+    --accent-purple: #8957e5;
+    --green: #3fb950;
+    --green-bg: rgba(63,185,80,0.12);
+    --red: #f85149;
+    --red-bg: rgba(248,81,73,0.12);
+    --amber: #d29922;
+    --amber-bg: rgba(210,153,34,0.12);
+    --gray: #7d8590;
+    --gray-bg: rgba(125,133,144,0.12);
+    --purple: #bc8cff;
+    --purple-bg: rgba(188,140,255,0.12);
+    --tab-h: 44px;
+    --sidebar-w: 220px;
+    --radius: 8px;
+    --radius-sm: 5px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: #0a0c10;
+    color: var(--text);
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+  }
+
+  /* ── Screen switcher ── */
+  .screens { display: none; }
+  .screen { display: none; }
+  .screen.active { display: flex; }
+
+  /* ── App window shell ── */
+  .app-window {
+    width: 1080px;
+    height: 680px;
+    background: var(--bg);
+    border-radius: 12px;
+    border: 1px solid var(--border);
+    box-shadow: 0 32px 80px rgba(0,0,0,0.7), 0 0 0 1px rgba(255,255,255,0.04) inset;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    position: relative;
+  }
+
+  /* ── Title bar ── */
+  .titlebar {
+    height: 38px;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border-subtle);
+    display: flex;
+    align-items: center;
+    padding: 0 14px;
+    gap: 8px;
+    flex-shrink: 0;
+    -webkit-app-region: drag;
+  }
+  .traffic-lights { display: flex; gap: 7px; }
+  .tl { width: 12px; height: 12px; border-radius: 50%; }
+  .tl.close { background: #ff5f56; }
+  .tl.min { background: #ffbd2e; }
+  .tl.max { background: #27c93f; }
+  .titlebar-label {
+    flex: 1; text-align: center; font-size: 12px; color: var(--text-subtle);
+    font-family: 'Berkeley Mono', monospace; letter-spacing: 0.02em;
+    margin-left: -70px;
+  }
+
+  /* ── Account tabs ── */
+  .account-tabs {
+    height: var(--tab-h);
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: flex-end;
+    padding: 0 12px;
+    gap: 2px;
+    flex-shrink: 0;
+  }
+  .acc-tab {
+    display: flex; align-items: center; gap: 8px;
+    padding: 8px 14px 0;
+    height: 36px;
+    border-radius: 8px 8px 0 0;
+    border: 1px solid transparent;
+    border-bottom: none;
+    cursor: pointer;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text-muted);
+    transition: all 0.15s;
+    position: relative;
+    top: 1px;
+  }
+  .acc-tab:hover { background: var(--surface2); color: var(--text); }
+  .acc-tab.active {
+    background: var(--bg);
+    border-color: var(--border);
+    color: var(--text);
+  }
+  .acc-tab .avatar {
+    width: 18px; height: 18px; border-radius: 50%;
+    background: linear-gradient(135deg, #238636, #1f6feb);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 9px; font-weight: 700; color: white; flex-shrink: 0;
+  }
+  .acc-tab .avatar.purple { background: linear-gradient(135deg, #8957e5, #bc8cff); }
+  .acc-tab-add {
+    display: flex; align-items: center; justify-content: center;
+    width: 26px; height: 26px; border-radius: 6px;
+    border: 1px dashed var(--border); cursor: pointer;
+    color: var(--text-muted); font-size: 16px; margin-bottom: 4px;
+    transition: all 0.15s;
+  }
+  .acc-tab-add:hover { border-color: var(--accent-blue); color: var(--accent-blue); background: rgba(31,111,235,0.08); }
+
+  /* ── Main layout ── */
+  .app-body {
+    display: flex;
+    flex: 1;
+    overflow: hidden;
+  }
+
+  /* ── Sidebar ── */
+  .sidebar {
+    width: var(--sidebar-w);
+    background: var(--surface);
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    flex-shrink: 0;
+    overflow-y: auto;
+  }
+  .sidebar::-webkit-scrollbar { width: 4px; }
+  .sidebar::-webkit-scrollbar-track { background: transparent; }
+  .sidebar::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+  .sidebar-section-label {
+    font-size: 10px; font-weight: 600; letter-spacing: 0.08em;
+    text-transform: uppercase; color: var(--text-subtle);
+    padding: 16px 14px 6px;
+  }
+  .sidebar-item {
+    display: flex; align-items: center; gap: 10px;
+    padding: 7px 14px; cursor: pointer; border-radius: 0;
+    font-size: 13px; font-weight: 400; color: var(--text-muted);
+    transition: all 0.12s;
+    border-left: 2px solid transparent;
+  }
+  .sidebar-item:hover { background: var(--surface2); color: var(--text); }
+  .sidebar-item.active {
+    background: rgba(31,111,235,0.1);
+    color: var(--text);
+    border-left-color: var(--accent-blue);
+  }
+  .sidebar-org-avatar {
+    width: 22px; height: 22px; border-radius: 6px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 10px; font-weight: 700; color: white;
+    flex-shrink: 0;
+  }
+  .sidebar-pr-count {
+    margin-left: auto; font-size: 11px; font-weight: 600;
+    background: var(--surface3); color: var(--text-muted);
+    padding: 1px 6px; border-radius: 10px; min-width: 20px; text-align: center;
+  }
+  .sidebar-pr-count.has-reviews {
+    background: rgba(210,153,34,0.2); color: var(--amber);
+  }
+
+  /* ── Content ── */
+  .content {
+    flex: 1; overflow: hidden;
+    display: flex; flex-direction: column;
+    background: var(--bg);
+  }
+
+  .content-header {
+    padding: 18px 24px 14px;
+    border-bottom: 1px solid var(--border-subtle);
+    display: flex; align-items: center; justify-content: space-between;
+    flex-shrink: 0;
+  }
+  .ctx-identity { display: flex; align-items: center; gap: 12px; }
+  .ctx-avatar {
+    width: 36px; height: 36px; border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 14px; font-weight: 700; color: white;
+  }
+  .ctx-name { font-size: 16px; font-weight: 600; }
+  .ctx-sub { font-size: 12px; color: var(--text-muted); margin-top: 1px; }
+  .refresh-info { display: flex; align-items: center; gap: 8px; }
+  .refresh-label { font-size: 12px; color: var(--text-subtle); font-family: 'Berkeley Mono', monospace; }
+  .refresh-btn {
+    width: 28px; height: 28px; border-radius: 6px;
+    background: var(--surface2); border: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer; color: var(--text-muted); font-size: 13px;
+    transition: all 0.15s;
+  }
+  .refresh-btn:hover { background: var(--surface3); color: var(--text); }
+
+  /* ── Two-column PR layout ── */
+  .pr-columns {
+    display: grid; grid-template-columns: 1fr 1fr;
+    gap: 0; flex: 1; overflow: hidden;
+  }
+  .pr-col {
+    display: flex; flex-direction: column; overflow: hidden;
+    border-right: 1px solid var(--border-subtle);
+  }
+  .pr-col:last-child { border-right: none; }
+  .pr-col-header {
+    padding: 12px 20px 10px;
+    border-bottom: 1px solid var(--border-subtle);
+    display: flex; align-items: center; gap: 8px;
+    flex-shrink: 0;
+  }
+  .pr-col-title { font-size: 12px; font-weight: 600; letter-spacing: 0.03em; text-transform: uppercase; color: var(--text-muted); }
+  .pr-col-count {
+    font-size: 11px; font-weight: 600; padding: 1px 7px;
+    border-radius: 10px; background: var(--surface2); color: var(--text-muted);
+  }
+  .pr-col-count.review { background: rgba(210,153,34,0.15); color: var(--amber); }
+
+  .pr-list {
+    flex: 1; overflow-y: auto; padding: 10px;
+  }
+  .pr-list::-webkit-scrollbar { width: 4px; }
+  .pr-list::-webkit-scrollbar-track { background: transparent; }
+  .pr-list::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+  /* ── PR Card ── */
+  .pr-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 12px 14px;
+    margin-bottom: 8px;
+    cursor: pointer;
+    transition: all 0.15s;
+    position: relative;
+  }
+  .pr-card:hover {
+    border-color: var(--accent-blue);
+    background: var(--surface2);
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+  }
+  .pr-card-top {
+    display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; margin-bottom: 6px;
+  }
+  .pr-repo { font-size: 11px; color: var(--text-subtle); font-family: 'Berkeley Mono', monospace; }
+  .pr-number { font-size: 11px; color: var(--text-subtle); font-family: 'Berkeley Mono', monospace; flex-shrink: 0; }
+  .pr-title {
+    font-size: 13px; font-weight: 500; color: var(--text);
+    line-height: 1.4; margin-bottom: 8px;
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+  }
+  .pr-meta {
+    display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
+  }
+  .badge {
+    display: inline-flex; align-items: center; gap: 4px;
+    font-size: 11px; font-weight: 600; padding: 2px 8px;
+    border-radius: 20px;
+  }
+  .badge-dot { width: 6px; height: 6px; border-radius: 50%; }
+  .badge.open { background: var(--green-bg); color: var(--green); }
+  .badge.draft { background: var(--gray-bg); color: var(--gray); }
+  .badge.merged { background: var(--purple-bg); color: var(--purple); }
+  .badge.closed { background: var(--red-bg); color: var(--red); }
+  .badge.approved { background: var(--green-bg); color: var(--green); }
+  .badge.changes { background: var(--red-bg); color: var(--red); }
+  .badge.pending { background: var(--amber-bg); color: var(--amber); }
+
+  .pr-footer {
+    display: flex; align-items: center; gap: 10px; margin-top: 8px; padding-top: 8px;
+    border-top: 1px solid var(--border-subtle);
+  }
+  .pr-footer-item {
+    display: flex; align-items: center; gap: 4px;
+    font-size: 11px; color: var(--text-subtle);
+  }
+  .pr-author-avatar {
+    width: 18px; height: 18px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 8px; font-weight: 700; color: white;
+  }
+  .pr-footer-time { margin-left: auto; font-size: 11px; color: var(--text-subtle); font-family: 'Berkeley Mono', monospace; }
+
+  /* ── Empty state ── */
+  .empty-state {
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    height: 100%; color: var(--text-subtle); gap: 8px; padding: 32px;
+  }
+  .empty-icon { font-size: 28px; opacity: 0.4; }
+  .empty-label { font-size: 13px; }
+
+  /* ── SCREEN: Empty / Add Account ── */
+  .onboarding {
+    width: 1080px; height: 680px;
+    background: var(--bg);
+    border-radius: 12px;
+    border: 1px solid var(--border);
+    box-shadow: 0 32px 80px rgba(0,0,0,0.7);
+    display: flex; flex-direction: column;
+    overflow: hidden;
+  }
+  .onboarding-body {
+    flex: 1; display: flex; align-items: center; justify-content: center;
+    flex-direction: column; gap: 20px;
+  }
+  .onboarding-icon {
+    width: 72px; height: 72px; border-radius: 20px;
+    background: var(--surface2); border: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 32px;
+  }
+  .onboarding-title { font-size: 22px; font-weight: 600; }
+  .onboarding-sub { font-size: 14px; color: var(--text-muted); text-align: center; max-width: 320px; line-height: 1.6; }
+  .btn-primary {
+    background: var(--accent); border: none; color: white;
+    padding: 10px 22px; border-radius: 8px; font-size: 14px; font-weight: 600;
+    cursor: pointer; transition: all 0.15s; font-family: 'DM Sans', sans-serif;
+  }
+  .btn-primary:hover { background: #2ea043; transform: translateY(-1px); box-shadow: 0 4px 12px rgba(35,134,54,0.4); }
+
+  /* ── OAuth modal overlay ── */
+  .modal-overlay {
+    display: none; position: absolute; inset: 0;
+    background: rgba(0,0,0,0.7); backdrop-filter: blur(4px);
+    align-items: center; justify-content: center; z-index: 100;
+    border-radius: 12px;
+  }
+  .modal-overlay.show { display: flex; }
+  .modal {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 12px; padding: 28px; width: 400px;
+    box-shadow: 0 24px 60px rgba(0,0,0,0.6);
+  }
+  .modal-title { font-size: 16px; font-weight: 600; margin-bottom: 6px; }
+  .modal-sub { font-size: 13px; color: var(--text-muted); line-height: 1.5; margin-bottom: 20px; }
+  .oauth-flow {
+    background: var(--surface2); border: 1px solid var(--border); border-radius: 8px;
+    padding: 14px; margin-bottom: 20px;
+  }
+  .oauth-step {
+    display: flex; align-items: flex-start; gap: 10px; margin-bottom: 10px;
+  }
+  .oauth-step:last-child { margin-bottom: 0; }
+  .oauth-step-num {
+    width: 20px; height: 20px; border-radius: 50%; background: var(--accent-blue);
+    font-size: 10px; font-weight: 700; color: white;
+    display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+  }
+  .oauth-step-num.done { background: var(--accent); }
+  .oauth-step-num.waiting {
+    background: var(--surface3); border: 1px solid var(--border); color: var(--text-subtle);
+  }
+  .oauth-step-text { font-size: 12px; color: var(--text-muted); line-height: 1.5; padding-top: 1px; }
+  .oauth-step-text strong { color: var(--text); }
+  .modal-actions { display: flex; gap: 10px; justify-content: flex-end; }
+  .btn-secondary {
+    background: var(--surface3); border: 1px solid var(--border);
+    color: var(--text-muted); padding: 8px 16px; border-radius: 6px;
+    font-size: 13px; cursor: pointer; transition: all 0.15s; font-family: 'DM Sans', sans-serif;
+  }
+  .btn-secondary:hover { border-color: var(--text-muted); color: var(--text); }
+  .spinner {
+    display: inline-block; width: 12px; height: 12px;
+    border: 2px solid rgba(255,255,255,0.2); border-top-color: white;
+    border-radius: 50%; animation: spin 0.7s linear infinite; margin-right: 6px;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* ── Nav buttons ── */
+  .nav-bar {
+    position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%);
+    display: flex; gap: 8px; background: var(--surface);
+    border: 1px solid var(--border); border-radius: 10px; padding: 8px;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.4);
+  }
+  .nav-btn {
+    padding: 6px 14px; border-radius: 6px; font-size: 12px; font-weight: 500;
+    cursor: pointer; border: none; font-family: 'DM Sans', sans-serif;
+    transition: all 0.15s; color: var(--text-muted); background: transparent;
+  }
+  .nav-btn:hover { background: var(--surface2); color: var(--text); }
+  .nav-btn.active { background: var(--accent-blue); color: white; }
+
+  /* ── Refresh animation ── */
+  .refreshing .refresh-btn svg { animation: spin 0.7s linear infinite; }
+
+  /* ── Rate limit banner ── */
+  .banner {
+    padding: 8px 20px; background: rgba(210,153,34,0.1);
+    border-bottom: 1px solid rgba(210,153,34,0.25);
+    display: flex; align-items: center; gap: 8px;
+    font-size: 12px; color: var(--amber);
+  }
+</style>
+</head>
+<body>
+
+<!-- Nav -->
+<div class="nav-bar">
+  <button class="nav-btn active" onclick="showScreen('dashboard')">📊 Dashboard</button>
+  <button class="nav-btn" onclick="showScreen('onboarding')">➕ Add Account</button>
+  <button class="nav-btn" onclick="showScreen('oauth')">🔐 OAuth Flow</button>
+  <button class="nav-btn" onclick="showScreen('empty-org')">📭 Empty Org</button>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════ -->
+<!-- SCREEN 1: Main Dashboard -->
+<!-- ═══════════════════════════════════════════════════════ -->
+<div id="screen-dashboard" class="screen active" style="display:flex">
+<div class="app-window" id="main-window">
+
+  <!-- Title bar -->
+  <div class="titlebar">
+    <div class="traffic-lights">
+      <div class="tl close"></div>
+      <div class="tl min"></div>
+      <div class="tl max"></div>
+    </div>
+    <div class="titlebar-label">Harbor — GitHub Dashboard</div>
+  </div>
+
+  <!-- Account tabs -->
+  <div class="account-tabs">
+    <div class="acc-tab active" onclick="switchUser(0)">
+      <div class="avatar">jd</div>
+      jdoe
+    </div>
+    <div class="acc-tab" onclick="switchUser(1)">
+      <div class="avatar purple">sr</div>
+      sriva
+    </div>
+    <div class="acc-tab-add" title="Add account" onclick="showScreen('oauth')">+</div>
+  </div>
+
+  <!-- Body -->
+  <div class="app-body">
+
+    <!-- Sidebar -->
+    <div class="sidebar" id="sidebar">
+      <div class="sidebar-section-label">Contexts</div>
+
+      <div class="sidebar-item active" onclick="switchContext(this, 'personal')">
+        <div class="sidebar-org-avatar" style="background: linear-gradient(135deg, #1f6feb, #388bfd)">jd</div>
+        Personal
+        <span class="sidebar-pr-count has-reviews">3</span>
+      </div>
+
+      <div class="sidebar-section-label">Organizations</div>
+
+      <div class="sidebar-item" onclick="switchContext(this, 'acme')">
+        <div class="sidebar-org-avatar" style="background: linear-gradient(135deg, #8957e5, #d2a8ff)">AC</div>
+        acme-corp
+        <span class="sidebar-pr-count">5</span>
+      </div>
+      <div class="sidebar-item" onclick="switchContext(this, 'opensrc')">
+        <div class="sidebar-org-avatar" style="background: linear-gradient(135deg, #238636, #56d364)">OS</div>
+        open-source-co
+        <span class="sidebar-pr-count">2</span>
+      </div>
+      <div class="sidebar-item" onclick="switchContext(this, 'infra')">
+        <div class="sidebar-org-avatar" style="background: linear-gradient(135deg, #d29922, #e3b341)">IF</div>
+        infra-team
+        <span class="sidebar-pr-count">0</span>
+      </div>
+      <div class="sidebar-item" onclick="switchContext(this, 'ml')">
+        <div class="sidebar-org-avatar" style="background: linear-gradient(135deg, #f85149, #ff7b72)">ML</div>
+        ml-platform
+        <span class="sidebar-pr-count has-reviews">2</span>
+      </div>
+      <div class="sidebar-item" onclick="switchContext(this, 'design')">
+        <div class="sidebar-org-avatar" style="background: linear-gradient(135deg, #0d8dbc, #79c0ff)">DS</div>
+        design-systems
+        <span class="sidebar-pr-count">1</span>
+      </div>
+    </div>
+
+    <!-- Main content -->
+    <div class="content">
+      <div class="content-header">
+        <div class="ctx-identity">
+          <div class="ctx-avatar" id="ctx-avatar" style="background: linear-gradient(135deg, #1f6feb, #388bfd)">jd</div>
+          <div>
+            <div class="ctx-name" id="ctx-name">Personal</div>
+            <div class="ctx-sub" id="ctx-sub">jdoe's repositories</div>
+          </div>
+        </div>
+        <div class="refresh-info">
+          <span class="refresh-label" id="refresh-label">updated 2m ago · next in 3m</span>
+          <div class="refresh-btn" title="Refresh now" onclick="triggerRefresh()">
+            <svg width="13" height="13" viewBox="0 0 16 16" fill="currentColor">
+              <path d="M8 3a5 5 0 1 0 4.546 2.914.5.5 0 0 1 .908-.417A6 6 0 1 1 8 2v1z"/>
+              <path d="M8 4.466V.534a.25.25 0 0 1 .41-.192l2.36 1.966c.12.1.12.284 0 .384L8.41 4.658A.25.25 0 0 1 8 4.466z"/>
+            </svg>
+          </div>
+        </div>
+      </div>
+
+      <div class="pr-columns">
+        <!-- My Open PRs -->
+        <div class="pr-col">
+          <div class="pr-col-header">
+            <span class="pr-col-title">My Open PRs</span>
+            <span class="pr-col-count" id="my-pr-count">4</span>
+          </div>
+          <div class="pr-list" id="my-prs">
+
+            <div class="pr-card">
+              <div class="pr-card-top">
+                <span class="pr-repo">jdoe/api-gateway</span>
+                <span class="pr-number">#247</span>
+              </div>
+              <div class="pr-title">feat: add rate limiting middleware with Redis backpressure support</div>
+              <div class="pr-meta">
+                <span class="badge open"><span class="badge-dot" style="background:var(--green)"></span>Open</span>
+                <span class="badge approved">✓ Approved</span>
+              </div>
+              <div class="pr-footer">
+                <span class="pr-footer-item">💬 8</span>
+                <span class="pr-footer-time">1h ago</span>
+              </div>
+            </div>
+
+            <div class="pr-card">
+              <div class="pr-card-top">
+                <span class="pr-repo">jdoe/cli-tools</span>
+                <span class="pr-number">#31</span>
+              </div>
+              <div class="pr-title">refactor: migrate config parser from YAML to TOML with backwards compat shim</div>
+              <div class="pr-meta">
+                <span class="badge draft"><span class="badge-dot" style="background:var(--gray)"></span>Draft</span>
+                <span class="badge pending">⏳ Awaiting Review</span>
+              </div>
+              <div class="pr-footer">
+                <span class="pr-footer-item">💬 2</span>
+                <span class="pr-footer-time">4h ago</span>
+              </div>
+            </div>
+
+            <div class="pr-card">
+              <div class="pr-card-top">
+                <span class="pr-repo">jdoe/dotfiles</span>
+                <span class="pr-number">#12</span>
+              </div>
+              <div class="pr-title">chore: update neovim config and add treesitter grammars for Go and Rust</div>
+              <div class="pr-meta">
+                <span class="badge open"><span class="badge-dot" style="background:var(--green)"></span>Open</span>
+                <span class="badge changes">✗ Changes Requested</span>
+              </div>
+              <div class="pr-footer">
+                <span class="pr-footer-item">💬 5</span>
+                <span class="pr-footer-time">1d ago</span>
+              </div>
+            </div>
+
+            <div class="pr-card">
+              <div class="pr-card-top">
+                <span class="pr-repo">jdoe/homelab</span>
+                <span class="pr-number">#8</span>
+              </div>
+              <div class="pr-title">fix: correct k8s service mesh DNS resolution for cross-namespace calls</div>
+              <div class="pr-meta">
+                <span class="badge open"><span class="badge-dot" style="background:var(--green)"></span>Open</span>
+                <span class="badge pending">⏳ Awaiting Review</span>
+              </div>
+              <div class="pr-footer">
+                <span class="pr-footer-item">💬 0</span>
+                <span class="pr-footer-time">2d ago</span>
+              </div>
+            </div>
+
+          </div>
+        </div>
+
+        <!-- Review Requests -->
+        <div class="pr-col">
+          <div class="pr-col-header">
+            <span class="pr-col-title">Review Requests</span>
+            <span class="pr-col-count review" id="review-count">3</span>
+          </div>
+          <div class="pr-list" id="review-prs">
+
+            <div class="pr-card">
+              <div class="pr-card-top">
+                <span class="pr-repo">jdoe/api-gateway</span>
+                <span class="pr-number">#251</span>
+              </div>
+              <div class="pr-title">fix: patch SQL injection vulnerability in user lookup endpoint</div>
+              <div class="pr-meta">
+                <span class="badge open"><span class="badge-dot" style="background:var(--green)"></span>Open</span>
+                <span class="badge pending">⏳ Your Review</span>
+              </div>
+              <div class="pr-footer">
+                <div class="pr-author-avatar" style="background: linear-gradient(135deg, #8957e5,#bc8cff)">sr</div>
+                <span class="pr-footer-item">sriva</span>
+                <span class="pr-footer-item">💬 3</span>
+                <span class="pr-footer-time">30m ago</span>
+              </div>
+            </div>
+
+            <div class="pr-card">
+              <div class="pr-card-top">
+                <span class="pr-repo">jdoe/cli-tools</span>
+                <span class="pr-number">#29</span>
+              </div>
+              <div class="pr-title">feat: add --dry-run flag to deploy command with structured JSON output</div>
+              <div class="pr-meta">
+                <span class="badge open"><span class="badge-dot" style="background:var(--green)"></span>Open</span>
+                <span class="badge pending">⏳ Your Review</span>
+              </div>
+              <div class="pr-footer">
+                <div class="pr-author-avatar" style="background: linear-gradient(135deg, #238636, #56d364)">mk</div>
+                <span class="pr-footer-item">mking</span>
+                <span class="pr-footer-item">💬 1</span>
+                <span class="pr-footer-time">6h ago</span>
+              </div>
+            </div>
+
+            <div class="pr-card">
+              <div class="pr-card-top">
+                <span class="pr-repo">jdoe/homelab</span>
+                <span class="pr-number">#6</span>
+              </div>
+              <div class="pr-title">docs: add runbook for disaster recovery and postgres failover procedures</div>
+              <div class="pr-meta">
+                <span class="badge open"><span class="badge-dot" style="background:var(--green)"></span>Open</span>
+                <span class="badge changes">✗ Changes Requested</span>
+              </div>
+              <div class="pr-footer">
+                <div class="pr-author-avatar" style="background: linear-gradient(135deg, #d29922, #e3b341)">al</div>
+                <span class="pr-footer-item">alex_l</span>
+                <span class="pr-footer-item">💬 7</span>
+                <span class="pr-footer-time">2d ago</span>
+              </div>
+            </div>
+
+          </div>
+        </div>
+      </div>
+    </div><!-- /content -->
+
+  </div><!-- /app-body -->
+
+  <!-- OAuth modal (hidden by default, shown by "OAuth Flow" nav btn) -->
+  <div class="modal-overlay" id="oauth-modal">
+    <div class="modal">
+      <div class="modal-title">Add GitHub Account</div>
+      <div class="modal-sub">You'll be redirected to GitHub in your browser to authorize Harbor. No passwords are stored — only an OAuth token in your OS keychain.</div>
+      <div class="oauth-flow">
+        <div class="oauth-step">
+          <div class="oauth-step-num done">✓</div>
+          <div class="oauth-step-text"><strong>Starting local callback server</strong> on localhost:52341</div>
+        </div>
+        <div class="oauth-step">
+          <div class="oauth-step-num done">✓</div>
+          <div class="oauth-step-text"><strong>Browser opened</strong> — authorize Harbor on GitHub</div>
+        </div>
+        <div class="oauth-step">
+          <div class="oauth-step-num" style="background:var(--accent-blue); display:flex; align-items:center; justify-content:center;">
+            <span class="spinner" style="width:8px;height:8px;margin:0"></span>
+          </div>
+          <div class="oauth-step-text"><strong>Waiting for callback…</strong> Complete auth in your browser</div>
+        </div>
+        <div class="oauth-step">
+          <div class="oauth-step-num waiting">4</div>
+          <div class="oauth-step-text"><strong>Exchange code for token</strong> and store in keychain</div>
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button class="btn-secondary" onclick="closeModal()">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+</div><!-- /app-window -->
+</div><!-- /screen-dashboard -->
+
+
+<!-- ═══════════════════════════════════════════════════════ -->
+<!-- SCREEN 2: Onboarding (no accounts) -->
+<!-- ═══════════════════════════════════════════════════════ -->
+<div id="screen-onboarding" class="screen" style="display:none">
+<div class="onboarding">
+  <div class="titlebar">
+    <div class="traffic-lights">
+      <div class="tl close"></div><div class="tl min"></div><div class="tl max"></div>
+    </div>
+    <div class="titlebar-label">Harbor — GitHub Dashboard</div>
+  </div>
+  <div class="onboarding-body">
+    <div class="onboarding-icon">⚓</div>
+    <div class="onboarding-title">Welcome to Harbor</div>
+    <div class="onboarding-sub">Connect a GitHub account to start tracking your PRs, review requests, and org activity.</div>
+    <button class="btn-primary" onclick="showScreen('oauth')">Connect GitHub Account</button>
+    <div style="font-size:12px; color: var(--text-subtle); margin-top: -8px;">Opens GitHub OAuth in your browser · Token stored in OS keychain</div>
+  </div>
+</div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════ -->
+<!-- SCREEN 3: OAuth flow modal (standalone) -->
+<!-- ═══════════════════════════════════════════════════════ -->
+<div id="screen-oauth" class="screen" style="display:none">
+<div class="onboarding">
+  <div class="titlebar">
+    <div class="traffic-lights">
+      <div class="tl close"></div><div class="tl min"></div><div class="tl max"></div>
+    </div>
+    <div class="titlebar-label">Harbor — GitHub Dashboard</div>
+  </div>
+  <div class="onboarding-body">
+    <div class="modal" style="width:420px">
+      <div class="modal-title">Add GitHub Account</div>
+      <div class="modal-sub">You'll be redirected to GitHub in your browser to authorize Harbor. No passwords are stored — only an OAuth token in your OS keychain.</div>
+      <div class="oauth-flow">
+        <div class="oauth-step">
+          <div class="oauth-step-num done">✓</div>
+          <div class="oauth-step-text"><strong>Starting local callback server</strong> on localhost:52341</div>
+        </div>
+        <div class="oauth-step">
+          <div class="oauth-step-num done">✓</div>
+          <div class="oauth-step-text"><strong>Browser opened</strong> — authorize Harbor on GitHub</div>
+        </div>
+        <div class="oauth-step">
+          <div class="oauth-step-num" style="background:var(--accent-blue); display:flex; align-items:center; justify-content:center;">
+            <span class="spinner" style="width:8px;height:8px;margin:0"></span>
+          </div>
+          <div class="oauth-step-text"><strong>Waiting for callback…</strong> Complete auth in your browser</div>
+        </div>
+        <div class="oauth-step">
+          <div class="oauth-step-num waiting">4</div>
+          <div class="oauth-step-text"><strong>Exchange code for token</strong> and store in keychain</div>
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button class="btn-secondary" onclick="showScreen('onboarding')">Cancel</button>
+      </div>
+    </div>
+  </div>
+</div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════ -->
+<!-- SCREEN 4: Empty org state -->
+<!-- ═══════════════════════════════════════════════════════ -->
+<div id="screen-empty-org" class="screen" style="display:none">
+<div class="app-window">
+  <div class="titlebar">
+    <div class="traffic-lights">
+      <div class="tl close"></div><div class="tl min"></div><div class="tl max"></div>
+    </div>
+    <div class="titlebar-label">Harbor — GitHub Dashboard</div>
+  </div>
+  <div class="account-tabs">
+    <div class="acc-tab active">
+      <div class="avatar">jd</div> jdoe
+    </div>
+    <div class="acc-tab-add">+</div>
+  </div>
+  <div class="app-body">
+    <div class="sidebar">
+      <div class="sidebar-section-label">Contexts</div>
+      <div class="sidebar-item" onclick="switchContext(this, 'personal')">
+        <div class="sidebar-org-avatar" style="background: linear-gradient(135deg, #1f6feb, #388bfd)">jd</div>
+        Personal
+        <span class="sidebar-pr-count has-reviews">3</span>
+      </div>
+      <div class="sidebar-section-label">Organizations</div>
+      <div class="sidebar-item active">
+        <div class="sidebar-org-avatar" style="background: linear-gradient(135deg, #d29922, #e3b341)">IF</div>
+        infra-team
+        <span class="sidebar-pr-count">0</span>
+      </div>
+    </div>
+    <div class="content">
+      <div class="content-header">
+        <div class="ctx-identity">
+          <div class="ctx-avatar" style="background: linear-gradient(135deg, #d29922, #e3b341)">IF</div>
+          <div>
+            <div class="ctx-name">infra-team</div>
+            <div class="ctx-sub">Organization · 14 repositories</div>
+          </div>
+        </div>
+        <div class="refresh-info">
+          <span class="refresh-label">updated just now</span>
+          <div class="refresh-btn">
+            <svg width="13" height="13" viewBox="0 0 16 16" fill="currentColor">
+              <path d="M8 3a5 5 0 1 0 4.546 2.914.5.5 0 0 1 .908-.417A6 6 0 1 1 8 2v1z"/>
+              <path d="M8 4.466V.534a.25.25 0 0 1 .41-.192l2.36 1.966c.12.1.12.284 0 .384L8.41 4.658A.25.25 0 0 1 8 4.466z"/>
+            </svg>
+          </div>
+        </div>
+      </div>
+      <div class="pr-columns">
+        <div class="pr-col">
+          <div class="pr-col-header">
+            <span class="pr-col-title">My Open PRs</span>
+            <span class="pr-col-count">0</span>
+          </div>
+          <div class="pr-list">
+            <div class="empty-state">
+              <div class="empty-icon">✓</div>
+              <div class="empty-label">No open PRs</div>
+            </div>
+          </div>
+        </div>
+        <div class="pr-col">
+          <div class="pr-col-header">
+            <span class="pr-col-title">Review Requests</span>
+            <span class="pr-col-count">0</span>
+          </div>
+          <div class="pr-list">
+            <div class="empty-state">
+              <div class="empty-icon">👀</div>
+              <div class="empty-label">No review requests</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+</div>
+
+<script>
+const contexts = {
+  personal: { name: 'Personal', sub: "jdoe's repositories", avatar: 'jd', gradient: 'linear-gradient(135deg, #1f6feb, #388bfd)', myCount: 4, reviewCount: 3 },
+  acme:     { name: 'acme-corp', sub: 'Organization · 32 repositories', avatar: 'AC', gradient: 'linear-gradient(135deg, #8957e5, #d2a8ff)', myCount: 5, reviewCount: 2 },
+  opensrc:  { name: 'open-source-co', sub: 'Organization · 8 repositories', avatar: 'OS', gradient: 'linear-gradient(135deg, #238636, #56d364)', myCount: 2, reviewCount: 0 },
+  infra:    { name: 'infra-team', sub: 'Organization · 14 repositories', avatar: 'IF', gradient: 'linear-gradient(135deg, #d29922, #e3b341)', myCount: 0, reviewCount: 0 },
+  ml:       { name: 'ml-platform', sub: 'Organization · 11 repositories', avatar: 'ML', gradient: 'linear-gradient(135deg, #f85149, #ff7b72)', myCount: 1, reviewCount: 2 },
+  design:   { name: 'design-systems', sub: 'Organization · 5 repositories', avatar: 'DS', gradient: 'linear-gradient(135deg, #0d8dbc, #79c0ff)', myCount: 1, reviewCount: 1 },
+};
+
+function showScreen(name) {
+  document.querySelectorAll('.screen').forEach(s => { s.style.display = 'none'; s.classList.remove('active'); });
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  const map = { dashboard: 'screen-dashboard', onboarding: 'screen-onboarding', oauth: 'screen-oauth', 'empty-org': 'screen-empty-org' };
+  const navMap = { dashboard: 0, onboarding: 1, oauth: 2, 'empty-org': 3 };
+  const el = document.getElementById(map[name]);
+  if (el) { el.style.display = 'flex'; el.classList.add('active'); }
+  document.querySelectorAll('.nav-btn')[navMap[name]]?.classList.add('active');
+  if (name === 'oauth') {
+    document.getElementById('oauth-modal')?.classList.remove('show');
+  }
+}
+
+function closeModal() {
+  document.getElementById('oauth-modal').classList.remove('show');
+}
+
+function switchContext(el, key) {
+  document.querySelectorAll('.sidebar-item').forEach(i => i.classList.remove('active'));
+  el.classList.add('active');
+  const ctx = contexts[key];
+  if (!ctx) return;
+  document.getElementById('ctx-avatar').textContent = ctx.avatar;
+  document.getElementById('ctx-avatar').style.background = ctx.gradient;
+  document.getElementById('ctx-name').textContent = ctx.name;
+  document.getElementById('ctx-sub').textContent = ctx.sub;
+  document.getElementById('my-pr-count').textContent = ctx.myCount;
+  document.getElementById('review-count').textContent = ctx.reviewCount;
+  document.getElementById('review-count').className = 'pr-col-count' + (ctx.reviewCount > 0 ? ' review' : '');
+}
+
+function switchUser(idx) {
+  document.querySelectorAll('.acc-tab').forEach((t,i) => t.classList.toggle('active', i === idx));
+}
+
+function triggerRefresh() {
+  const win = document.getElementById('main-window');
+  const lbl = document.getElementById('refresh-label');
+  win.classList.add('refreshing');
+  lbl.textContent = 'refreshing…';
+  setTimeout(() => {
+    win.classList.remove('refreshing');
+    lbl.textContent = 'updated just now · next in 5m';
+  }, 1200);
+}
+</script>
+</body>
+</html>
