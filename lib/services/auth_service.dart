@@ -1,8 +1,9 @@
 import 'dart:async';
-import 'dart:io';
+import 'dart:math';
 
-import 'package:dio/dio.dart';
-import 'package:url_launcher/url_launcher.dart';
+import 'package:harbor/services/browser_launcher.dart';
+import 'package:harbor/services/oauth_server.dart';
+import 'package:harbor/services/token_exchanger.dart';
 
 enum OAuthStep {
   idle,
@@ -33,50 +34,57 @@ class AuthService {
     defaultValue: '',
   );
 
-  static const String _redirectPath = '/callback';
   static const String _scope = 'read:user read:org repo';
 
-  HttpServer? _server;
+  final OAuthServer _server;
+  final BrowserLauncher _browser;
+  final TokenExchanger _exchanger;
+  final String _clientId;
+  final String _clientSecret;
+
   String? _state;
 
-  String get clientId => _githubClientId;
-  String get clientSecret => _githubClientSecret;
-  int? get port => _server?.port;
+  AuthService({
+    OAuthServer? server,
+    BrowserLauncher? browser,
+    TokenExchanger? exchanger,
+    String? clientId,
+    String? clientSecret,
+  }) : _server = server ?? LoopbackServer(),
+       _browser = browser ?? UrlLauncher(),
+       _exchanger = exchanger ?? GitHubTokenExchanger(),
+       _clientId = clientId ?? _githubClientId,
+       _clientSecret = clientSecret ?? _githubClientSecret;
 
-  String get _redirectUri {
-    if (_server == null) {
-      throw StateError('Server not started');
-    }
-    return 'http://localhost:${_server!.port}$_redirectPath';
-  }
+  String get clientId => _clientId;
+  String get clientSecret => _clientSecret;
+  int? get port => _server.port;
 
-  Future<int> startServer() async {
-    _server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
-    return _server!.port;
-  }
-
-  Future<void> stopServer() async {
-    await _server?.close();
-    _server = null;
-  }
-
-  String generateAuthUrl(int port) {
-    _state = _generateRandomState();
+  String generateAuthUrl(int port, String state) {
     final params = {
-      'client_id': _githubClientId,
-      'redirect_uri': 'http://localhost:$port$_redirectPath',
+      'client_id': _clientId,
+      'redirect_uri': 'http://localhost:$port/callback',
       'scope': _scope,
-      'state': _state!,
+      'state': state,
     };
 
     final uri = Uri.https('github.com', '/login/oauth/authorize', params);
     return uri.toString();
   }
 
+  String generateRandomState() {
+    final random = Random.secure();
+    final values = List.generate(
+      32,
+      (_) => 'abcdefghijklmnopqrstuvwxyz0123456789'[random.nextInt(36)],
+    );
+    return values.join();
+  }
+
   Future<OAuthResult> startOAuthFlow({
     required void Function(OAuthStep) onStepChanged,
   }) async {
-    if (_githubClientId.isEmpty) {
+    if (_clientId.isEmpty) {
       return OAuthResult.error(
         'GITHUB_CLIENT_ID not set. Run with --dart-define=GITHUB_CLIENT_ID=xxx',
       );
@@ -84,116 +92,39 @@ class AuthService {
 
     try {
       onStepChanged(OAuthStep.startingServer);
-      final port = await startServer();
+      final port = await _server.start();
 
       onStepChanged(OAuthStep.waitingForBrowser);
-      final authUrl = generateAuthUrl(port);
-      final launched = await launchUrl(Uri.parse(authUrl));
+      _state = generateRandomState();
+      final authUrl = generateAuthUrl(port, _state!);
+      final launched = await _browser.launch(authUrl);
       if (!launched) {
-        await stopServer();
+        await _server.stop();
         return OAuthResult.error('Could not open browser');
       }
 
       onStepChanged(OAuthStep.waitingForCallback);
-      final code = await _waitForCallback();
+      final result = await _server.waitForCallback(_state!);
 
       onStepChanged(OAuthStep.exchangingToken);
-      final token = await _exchangeCodeForToken(code);
+      final token = await _exchanger.exchange(
+        code: result.code,
+        redirectUri: 'http://localhost:$port/callback',
+        clientId: _clientId,
+        clientSecret: _clientSecret,
+      );
 
       onStepChanged(OAuthStep.completed);
-      await stopServer();
+      await _server.stop();
       return OAuthResult.success(token);
     } catch (e) {
       onStepChanged(OAuthStep.error);
-      await stopServer();
+      await _server.stop();
       return OAuthResult.error(e.toString());
     }
   }
 
-  Future<String> _waitForCallback() async {
-    if (_server == null) {
-      throw StateError('Server not started');
-    }
-
-    final request = await _server!.first;
-    final uri = request.uri;
-
-    final returnedState = uri.queryParameters['state'];
-    final code = uri.queryParameters['code'];
-
-    request.response
-      ..statusCode = 200
-      ..headers.contentType = ContentType.html
-      ..write('''
-        <!DOCTYPE html>
-        <html>
-        <head><title>Harbor - Authentication</title></head>
-        <body style="background:#0d1117;color:#e6edf3;font-family:system-ui;display:flex;align-items:center;justify-content:center;height:100vh;margin:0">
-          <div style="text-align:center">
-            <h2 style="color:#3fb950">Authorization complete!</h2>
-            <p style="color:#7d8590">You can close this tab and return to Harbor.</p>
-          </div>
-        </body>
-        </html>
-      ''');
-    await request.response.close();
-
-    if (returnedState != _state) {
-      throw StateError('OAuth state mismatch');
-    }
-
-    if (code == null) {
-      throw StateError('No authorization code received');
-    }
-
-    return code;
-  }
-
-  Future<String> _exchangeCodeForToken(String code) async {
-    final dio = Dio();
-
-    final response = await dio.post<Map<String, dynamic>>(
-      'https://github.com/login/oauth/access_token',
-      data: {
-        'client_id': _githubClientId,
-        'client_secret': _githubClientSecret,
-        'code': code,
-        'redirect_uri': _redirectUri,
-      },
-      options: Options(headers: {'Accept': 'application/json'}),
-    );
-
-    final data = response.data;
-    if (data == null) {
-      throw StateError('No response from GitHub');
-    }
-
-    final error = data['error'] as String?;
-    if (error != null) {
-      final errorDescription = data['error_description'] as String? ?? error;
-      throw StateError('GitHub OAuth error: $errorDescription');
-    }
-
-    final accessToken = data['access_token'] as String?;
-    if (accessToken == null) {
-      throw StateError('No access token in response');
-    }
-
-    return accessToken;
-  }
-
-  String _generateRandomState() {
-    final random = List.generate(
-      32,
-      (_) =>
-          'abcdefghijklmnopqrstuvwxyz0123456789'[DateTime.now()
-                  .microsecondsSinceEpoch %
-              36],
-    ).join();
-    return random;
-  }
-
   void cancel() {
-    stopServer();
+    _server.stop();
   }
 }
